@@ -1,4 +1,4 @@
-# Current State — proxmox-iac-demo
+# Current State: proxmox-iac-demo
 
 - **Last reviewed**: 2026-12-04
 - **Profile**: `infrastructure`

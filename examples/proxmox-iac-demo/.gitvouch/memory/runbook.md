@@ -1,4 +1,4 @@
-# Runbook — proxmox-iac-demo
+# Runbook: proxmox-iac-demo
 
 ## Verification Gate
 

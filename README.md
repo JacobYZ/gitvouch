@@ -6,7 +6,7 @@
 
 - **No local daemon, no hidden Git sync branch, no database, no SaaS dashboard, no LLM-as-judge.**
 - **One runtime dependency (`jsonschema`).** Works cleanly inside every `git worktree` and CI runner.
-- **Tamper-evident acceptance criteria:** transitioning a task to `ready` freezes an `acceptance_criteria_snapshot` into an append-only event file—if an agent quietly weakens a requirement later, `gitvouch check` fails closed.
+- **Tamper-evident acceptance criteria:** transitioning a task to `ready` freezes an `acceptance_criteria_snapshot` into an append-only event file. If an agent quietly weakens a requirement later, `gitvouch check` fails closed.
 - **Evidence-gated `verified`:** a task cannot enter `verified` unless every acceptance criterion has non-expired, applicable `pass` evidence with real provenance (`commit`, `command`, `exit_code`, `ci_job`, `artifact_sha256`).
 - **Real `verification_debt`:** separates *implemented* work from *verified* work by replaying immutable events instead of trusting self-reported checkboxes.
 
@@ -16,7 +16,7 @@
 
 After months of running Codex CLI and Claude Code on real infrastructure-as-code repositories, two failure modes kept repeating:
 
-1. **The self-closing loop:** an agent implements a change, skips or partially runs checks, and marks the task `done`—gaslighting the next session into building on broken assumptions.
+1. **The self-closing loop:** an agent implements a change, skips or partially runs checks, and marks the task `done`, gaslighting the next session into building on broken assumptions.
 2. **Silent criteria drift & stale memory:** an agent edits `TASKS.md` to fit what it actually built, or updates prose docs while machine-readable state silently goes stale.
 
 Markdown checklists don't enforce invariants. Heavy issue trackers with background sync daemons break across Git worktrees. `gitvouch` puts a thin, deterministic Draft 2020-12 JSON Schema + event-replay contract directly in `.gitvouch/`, verifiable offline in milliseconds.

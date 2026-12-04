@@ -1,4 +1,4 @@
-# Operation Log — proxmox-iac-demo
+# Operation Log: proxmox-iac-demo
 
 ## 2026-12-04
 

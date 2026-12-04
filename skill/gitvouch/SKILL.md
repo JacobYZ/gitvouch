@@ -15,7 +15,7 @@ Use this skill whenever a repository contains `.gitvouch/config.json`.
 
 ## Executing Tasks Safely
 
-1. Never edit `acceptance_criteria` or `weight` on a task once it has entered `ready` — the ready event freezes `acceptance_criteria_snapshot` and tampering fails `gitvouch check`.
+1. Never edit `acceptance_criteria` or `weight` on a task once it has entered `ready` (the ready event freezes `acceptance_criteria_snapshot` and tampering fails `gitvouch check`).
 2. Advance states cleanly through the CLI (`gitvouch task start <ID>`, `gitvouch task implement <ID>`).
 3. Capture real verification proof instead of claiming completion:
    ```bash

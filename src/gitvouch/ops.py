@@ -216,7 +216,7 @@ def init_repo(
             },
         )
         (mem / "current_state.md").write_text(
-            f"# Current State — {name}\n\n"
+            f"# Current State: {name}\n\n"
             f"- **Last reviewed**: {today}\n"
             f"- **Profile**: `{profile}`\n\n"
             "Record only verified facts here. Plans belong in `.gitvouch/control/tasks/`, "
@@ -224,17 +224,17 @@ def init_repo(
             encoding="utf-8",
         )
         (mem / "decisions.md").write_text(
-            f"# Architecture & Operational Decisions — {name}\n\n"
-            f"## {today} — Adopt gitvouch\n\n"
+            f"# Architecture & Operational Decisions: {name}\n\n"
+            f"## {today}: Adopt gitvouch\n\n"
             "- Adopted Git-native evidence-gated verification and durable repo memory via `gitvouch`.\n",
             encoding="utf-8",
         )
         (mem / "operation_log.md").write_text(
-            f"# Operation Log — {name}\n\n## {today}\n\n- Initialized `.gitvouch/` contract.\n",
+            f"# Operation Log: {name}\n\n## {today}\n\n- Initialized `.gitvouch/` contract.\n",
             encoding="utf-8",
         )
         (mem / "runbook.md").write_text(
-            f"# Runbook — {name}\n\n"
+            f"# Runbook: {name}\n\n"
             "## Verification Gate\n\n"
             "```bash\n"
             "gitvouch check\n"
@@ -249,7 +249,7 @@ def init_repo(
         "This repository uses `.gitvouch/config.json` as its Git-native source of truth.\n\n"
         "1. Read `.gitvouch/memory/current_state.md` and `.gitvouch/memory/decisions.md` before changes.\n"
         "2. Never mark a task `verified` without capturing real evidence (`gitvouch evidence run` or `add`).\n"
-        "3. Never edit acceptance criteria after a task enters `ready` — they are snapshotted in `.gitvouch/control/events/`.\n"
+        "3. Never edit acceptance criteria after a task enters `ready` (they are snapshotted in `.gitvouch/control/events/`).\n"
         "4. Run `gitvouch check` before finishing any change.\n"
     )
     if agents_path.is_file():
@@ -257,7 +257,7 @@ def init_repo(
         if "gitvouch check" not in existing:
             agents_path.write_text(existing.rstrip() + "\n" + block, encoding="utf-8")
     else:
-        agents_path.write_text(f"# Agent Instructions — {name}\n" + block, encoding="utf-8")
+        agents_path.write_text(f"# Agent Instructions: {name}\n" + block, encoding="utf-8")
 
     return config
 
@@ -624,7 +624,7 @@ def run_evidence_command(
     tail = " | ".join(tail_lines)
     summary = f"Command exited {proc.returncode}: {command}"
     if tail:
-        summary = f"{summary} — {tail}"
+        summary = f"{summary} - {tail}"
 
     provenance: dict[str, Any] = {
         "command": command,
