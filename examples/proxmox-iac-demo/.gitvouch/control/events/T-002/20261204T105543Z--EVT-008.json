@@ -1,0 +1,25 @@
+{
+  "schema_version": 2,
+  "event_id": "EVT-008",
+  "task_id": "T-002",
+  "occurred_at": "2026-12-04T10:55:43Z",
+  "actor": "example-operator",
+  "type": "state_transition",
+  "details": {
+    "from": "proposed",
+    "to": "ready",
+    "evidence_ids": [],
+    "dependency_ids": [
+      "T-001"
+    ],
+    "acceptance_criteria_ids": [
+      "AC-1"
+    ],
+    "acceptance_criteria_snapshot": [
+      {
+        "id": "AC-1",
+        "description": "Dead-man ping returns HTTP 200 on scheduled tick"
+      }
+    ]
+  }
+}

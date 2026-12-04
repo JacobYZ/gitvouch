@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "gitvouch Configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "project_name", "profile", "entrypoint", "control", "memory"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "project_name": { "type": "string", "minLength": 1 },
+    "profile": {
+      "enum": ["general", "application", "infrastructure", "migration"]
+    },
+    "entrypoint": { "type": "string", "minLength": 1 },
+    "control": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "root"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "root": { "type": "string", "minLength": 1 },
+        "require_snapshot_from": { "type": "string", "format": "date-time" }
+      }
+    },
+    "memory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "root", "warn_after_days"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "root": { "type": "string", "minLength": 1 },
+        "warn_after_days": { "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}

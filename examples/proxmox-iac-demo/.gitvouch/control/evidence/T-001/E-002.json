@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "E-002",
+  "task_id": "T-001",
+  "criterion_id": "AC-2",
+  "result": "pass",
+  "applicable": true,
+  "collected_at": "2026-12-04T10:55:43Z",
+  "collector": "example-operator",
+  "summary": "Zero secret-shaped values detected in sanitized receipts",
+  "provenance": {
+    "command": "python3 scripts/scan_secrets.py --all"
+  }
+}

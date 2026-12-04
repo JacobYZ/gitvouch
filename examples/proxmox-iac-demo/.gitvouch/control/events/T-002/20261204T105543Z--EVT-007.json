@@ -1,0 +1,16 @@
+{
+  "schema_version": 2,
+  "event_id": "EVT-007",
+  "task_id": "T-002",
+  "occurred_at": "2026-12-04T10:55:43Z",
+  "actor": "example-operator",
+  "type": "task_created",
+  "details": {
+    "state": "proposed",
+    "scope": "Alert on total host/network loss outside local Postfix",
+    "weight": 2,
+    "owners": [
+      "example-operator"
+    ]
+  }
+}

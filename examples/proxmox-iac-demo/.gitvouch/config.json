@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "project_name": "proxmox-iac-demo",
+  "profile": "infrastructure",
+  "entrypoint": "AGENTS.md",
+  "control": {
+    "enabled": true,
+    "root": ".gitvouch/control"
+  },
+  "memory": {
+    "enabled": true,
+    "root": ".gitvouch/memory",
+    "warn_after_days": 14
+  }
+}

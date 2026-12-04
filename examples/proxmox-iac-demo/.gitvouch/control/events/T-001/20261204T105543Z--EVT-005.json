@@ -1,0 +1,13 @@
+{
+  "schema_version": 2,
+  "event_id": "EVT-005",
+  "task_id": "T-001",
+  "occurred_at": "2026-12-04T10:55:43Z",
+  "actor": "example-operator",
+  "type": "state_transition",
+  "details": {
+    "from": "implemented",
+    "to": "verifying",
+    "evidence_ids": []
+  }
+}

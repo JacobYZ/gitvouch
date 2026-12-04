@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "E-001",
+  "task_id": "T-001",
+  "criterion_id": "AC-1",
+  "result": "pass",
+  "applicable": true,
+  "collected_at": "2026-12-04T10:55:43Z",
+  "collector": "example-operator",
+  "summary": "All 14 drift simulation unit tests passed",
+  "provenance": {
+    "ci_job": "ci-job-9001"
+  }
+}

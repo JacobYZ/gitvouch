@@ -1,0 +1,28 @@
+{
+  "schema_version": 2,
+  "event_id": "EVT-002",
+  "task_id": "T-001",
+  "occurred_at": "2026-12-04T10:55:43Z",
+  "actor": "example-operator",
+  "type": "state_transition",
+  "details": {
+    "from": "proposed",
+    "to": "ready",
+    "evidence_ids": [],
+    "dependency_ids": [],
+    "acceptance_criteria_ids": [
+      "AC-1",
+      "AC-2"
+    ],
+    "acceptance_criteria_snapshot": [
+      {
+        "id": "AC-1",
+        "description": "Unit tests cover exit 0, exit 2 drift, and missing-receipt failures"
+      },
+      {
+        "id": "AC-2",
+        "description": "Secret scanner verifies zero credentials in receipt artifacts"
+      }
+    ]
+  }
+}

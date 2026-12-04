@@ -1,0 +1,35 @@
+name: "gitvouch check"
+description: "Fail-closed Git-native verification gate for coding agent acceptance criteria, evidence provenance, and repo memory."
+author: "Jake Zhang"
+
+inputs:
+  repo:
+    description: "Repository path to validate."
+    required: false
+    default: "."
+  strict-warnings:
+    description: "Treat warnings (such as stale memory or unreferenced evidence) as errors."
+    required: false
+    default: "false"
+  python-version:
+    description: "Python version (3.11+)."
+    required: false
+    default: "3.12"
+
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+    - name: Install gitvouch
+      shell: bash
+      run: python -m pip install --quiet "${{ github.action_path }}"
+    - name: Run gitvouch check
+      shell: bash
+      run: |
+        args=(check --repo "${{ inputs.repo }}")
+        if [ "${{ inputs.strict-warnings }}" = "true" ]; then
+          args+=(--strict-warnings)
+        fi
+        gitvouch "${args[@]}"

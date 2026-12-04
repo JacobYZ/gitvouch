@@ -1,0 +1,16 @@
+{
+  "schema_version": 2,
+  "event_id": "EVT-001",
+  "task_id": "T-001",
+  "occurred_at": "2026-12-04T10:55:43Z",
+  "actor": "example-operator",
+  "type": "task_created",
+  "details": {
+    "state": "proposed",
+    "scope": "Publish maintainer-only result.json receipts with zero plan values",
+    "weight": 3,
+    "owners": [
+      "example-operator"
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "id": "T-001",
+  "milestone_id": "M-001",
+  "title": "Sanitized two-state OpenTofu drift receipts",
+  "scope": "Publish maintainer-only result.json receipts with zero plan values",
+  "state": "verified",
+  "weight": 3,
+  "dependencies": [],
+  "owners": [
+    "example-operator"
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC-1",
+      "description": "Unit tests cover exit 0, exit 2 drift, and missing-receipt failures"
+    },
+    {
+      "id": "AC-2",
+      "description": "Secret scanner verifies zero credentials in receipt artifacts"
+    }
+  ],
+  "active_blockers": [],
+  "created_at": "2026-12-04T10:55:43Z",
+  "updated_at": "2026-12-04T10:55:43Z"
+}

@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "id": "T-002",
+  "milestone_id": "M-001",
+  "title": "Enable external dead-man switch for watchdog",
+  "scope": "Alert on total host/network loss outside local Postfix",
+  "state": "implemented",
+  "weight": 2,
+  "dependencies": [
+    "T-001"
+  ],
+  "owners": [
+    "example-operator"
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC-1",
+      "description": "Dead-man ping returns HTTP 200 on scheduled tick"
+    }
+  ],
+  "active_blockers": [],
+  "created_at": "2026-12-04T10:55:43Z",
+  "updated_at": "2026-12-04T10:55:44Z"
+}

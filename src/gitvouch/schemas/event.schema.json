@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "gitvouch Task Event Record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "event_id", "task_id", "occurred_at", "actor", "type", "details"],
+  "properties": {
+    "schema_version": { "const": 2 },
+    "event_id": { "type": "string", "pattern": "^EVT-[A-Z0-9][A-Z0-9-]{0,62}$" },
+    "task_id": { "type": "string", "pattern": "^T-[0-9]{3,}$" },
+    "occurred_at": { "type": "string", "format": "date-time" },
+    "actor": { "type": "string", "minLength": 1 },
+    "type": {
+      "enum": [
+        "task_created",
+        "state_transition",
+        "blocker_added",
+        "blocker_resolved",
+        "assignment_changed",
+        "scope_changed",
+        "weight_changed"
+      ]
+    },
+    "details": { "type": "object" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "type": { "const": "task_created" } } },
+      "then": {
+        "properties": {
+          "details": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["state", "scope", "weight", "owners"],
+            "properties": {
+              "state": { "const": "proposed" },
+              "scope": { "type": "string", "minLength": 1 },
+              "weight": { "type": "integer", "minimum": 1 },
+              "owners": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": { "type": "string", "minLength": 1 }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "state_transition" } } },
+      "then": {
+        "properties": {
+          "details": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from", "to", "evidence_ids"],
+            "properties": {
+              "from": { "$ref": "#/$defs/state" },
+              "to": { "$ref": "#/$defs/state" },
+              "evidence_ids": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": { "type": "string", "pattern": "^E-[0-9]{3,}$" }
+              },
+              "dependency_ids": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": { "type": "string", "pattern": "^T-[0-9]{3,}$" }
+              },
+              "acceptance_criteria_ids": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": { "type": "string", "pattern": "^AC-[0-9]{1,}$" }
+              },
+              "acceptance_criteria_snapshot": {
+                "type": "array",
+                "minItems": 1,
+                "items": { "$ref": "#/$defs/criterionSnapshot" }
+              }
+            },
+            "allOf": [
+              {
+                "if": { "properties": { "to": { "const": "ready" } } },
+                "then": {
+                  "required": [
+                    "dependency_ids",
+                    "acceptance_criteria_ids",
+                    "acceptance_criteria_snapshot"
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "blocker_added" } } },
+      "then": {
+        "properties": {
+          "details": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["blocker_id", "summary"],
+            "properties": {
+              "blocker_id": { "$ref": "#/$defs/blockerId" },
+              "summary": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "blocker_resolved" } } },
+      "then": {
+        "properties": {
+          "details": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["blocker_id", "resolution"],
+            "properties": {
+              "blocker_id": { "$ref": "#/$defs/blockerId" },
+              "resolution": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "assignment_changed" } } },
+      "then": { "properties": { "details": { "$ref": "#/$defs/ownersChange" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "scope_changed" } } },
+      "then": { "properties": { "details": { "$ref": "#/$defs/scopeChange" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "weight_changed" } } },
+      "then": { "properties": { "details": { "$ref": "#/$defs/weightChange" } } }
+    }
+  ],
+  "$defs": {
+    "state": {
+      "enum": [
+        "proposed",
+        "ready",
+        "in_progress",
+        "implemented",
+        "verifying",
+        "verified",
+        "cancelled",
+        "superseded"
+      ]
+    },
+    "blockerId": { "type": "string", "pattern": "^B-[A-Z0-9][A-Z0-9-]{0,62}$" },
+    "owners": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "ownersChange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["before", "after"],
+      "properties": {
+        "before": { "$ref": "#/$defs/owners" },
+        "after": { "$ref": "#/$defs/owners" }
+      }
+    },
+    "scopeChange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["before", "after"],
+      "properties": {
+        "before": { "type": "string", "minLength": 1 },
+        "after": { "type": "string", "minLength": 1 }
+      }
+    },
+    "criterionSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "description"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^AC-[0-9]{1,}$" },
+        "description": { "type": "string", "minLength": 1 },
+        "max_age_days": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "weightChange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["before", "after"],
+      "properties": {
+        "before": { "type": "integer", "minimum": 1 },
+        "after": { "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "last_reviewed": "2026-12-04",
+  "freshness": {
+    "basis": "Initial repository initialization via gitvouch init"
+  },
+  "project": {
+    "name": "proxmox-iac-demo",
+    "profile": "infrastructure"
+  }
+}
