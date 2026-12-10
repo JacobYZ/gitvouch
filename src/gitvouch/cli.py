@@ -9,6 +9,14 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
+from .guard import (
+    DEFAULT_RECEIPT_PATH,
+    install_hook,
+    lock_guard,
+    run_claude_stop_hook,
+    run_guard,
+    unlock_guard,
+)
 from .ops import (
     GitvouchError,
     add_blocker,
@@ -36,7 +44,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument(
         "--repo",
-        default=".",
+        default=None,
         help="Path to the repository root (default: current directory).",
     )
 
@@ -172,6 +180,111 @@ def build_parser() -> argparse.ArgumentParser:
     p_chk.add_argument("--strict-warnings", action="store_true")
     p_chk.add_argument("--json", action="store_true", dest="as_json")
 
+    # guard
+    p_guard = sub.add_parser(
+        "guard",
+        help="Zero-config protection against silent test/contract edits plus verification command execution.",
+    )
+    p_guard.add_argument(
+        "guard_action",
+        nargs="?",
+        choices=["run", "lock", "unlock"],
+        default="run",
+        help="Optional action: run (default), lock (.gitvouch/guard.json), or unlock.",
+    )
+    p_guard.add_argument(
+        "--repo",
+        default=argparse.SUPPRESS,
+        help="Path to the repository root (default: current directory).",
+    )
+    mode_group = p_guard.add_mutually_exclusive_group()
+    mode_group.add_argument(
+        "--lock",
+        action="store_true",
+        help="Snapshot protected files matching --protect into .gitvouch/guard.json.",
+    )
+    mode_group.add_argument(
+        "--unlock",
+        action="store_true",
+        help="Remove .gitvouch/guard.json lockfile.",
+    )
+    p_guard.add_argument(
+        "--protect",
+        action="append",
+        dest="patterns",
+        help="Repo-relative glob pattern to protect (repeatable, e.g. 'tests/**').",
+    )
+    p_guard.add_argument(
+        "--cmd",
+        action="append",
+        dest="commands",
+        help="Verification command to execute after tamper check passes (repeatable).",
+    )
+    p_guard.add_argument(
+        "--base",
+        default="HEAD",
+        help="Git baseline ref when .gitvouch/guard.json is absent (default: HEAD).",
+    )
+    p_guard.add_argument(
+        "--allow-added",
+        action="store_true",
+        default=None,
+        help="Allow creating new files matching --protect patterns (still blocks edits/deletes).",
+    )
+    p_guard.add_argument(
+        "--allow-empty",
+        action="store_true",
+        help="Do not fail if --protect matches zero baseline files.",
+    )
+    p_guard.add_argument(
+        "--save-receipt",
+        action="store_true",
+        help=f"Write structured JSON receipt to {DEFAULT_RECEIPT_PATH.as_posix()}.",
+    )
+    p_guard.add_argument(
+        "--receipt",
+        default=None,
+        help="Write structured JSON receipt to a custom path.",
+    )
+    p_guard.add_argument("--actor", default=None)
+    p_guard.add_argument("--timeout", type=int, default=300)
+    p_guard.add_argument("--json", action="store_true", dest="as_json")
+
+    # hook
+    p_hook = sub.add_parser("hook", help="Integrate gitvouch with Claude Code or Git hooks.")
+    hook_sub = p_hook.add_subparsers(dest="hook_cmd", required=True)
+
+    p_hook_stop = hook_sub.add_parser(
+        "claude-stop",
+        help="Claude Code Stop hook handler (reads stdin JSON, blocks turn with JSON reason on failure).",
+    )
+    p_hook_stop.add_argument("--repo", default=argparse.SUPPRESS)
+    p_hook_stop.add_argument("--protect", action="append", dest="patterns")
+    p_hook_stop.add_argument("--cmd", action="append", dest="commands")
+    p_hook_stop.add_argument("--base", default="HEAD")
+    p_hook_stop.add_argument("--allow-added", action="store_true", default=None)
+    p_hook_stop.add_argument("--allow-empty", action="store_true")
+    p_hook_stop.add_argument("--max-blocks", type=int, default=3)
+    p_hook_stop.add_argument(
+        "--once",
+        action="store_true",
+        help="Allow stop immediately when stdin JSON has stop_hook_active=true.",
+    )
+    p_hook_stop.add_argument("--timeout", type=int, default=300)
+
+    p_hook_inst = hook_sub.add_parser(
+        "install",
+        help="Install a Claude Code Stop hook (.claude/settings.json) or Git pre-commit hook.",
+    )
+    p_hook_inst.add_argument("--repo", default=argparse.SUPPRESS)
+    p_hook_inst.add_argument("--target", choices=["claude", "pre-commit"], required=True)
+    p_hook_inst.add_argument("--protect", action="append", dest="patterns")
+    p_hook_inst.add_argument("--cmd", action="append", dest="commands")
+    p_hook_inst.add_argument("--base", default=None)
+    p_hook_inst.add_argument("--allow-added", action="store_true")
+    p_hook_inst.add_argument("--max-blocks", type=int, default=3)
+    p_hook_inst.add_argument("--force", action="store_true")
+
     return parser
 
 
@@ -202,10 +315,35 @@ def _print_status(status: dict[str, Any]) -> None:
             )
 
 
+def _print_guard(receipt: dict[str, Any], detailed_commands: list[dict[str, Any]]) -> None:
+    passed = receipt["overall_result"] == "pass"
+    header = "gitvouch guard PASSED" if passed else "gitvouch guard FAILED"
+    print(
+        f"{header} (baseline: {receipt['baseline_source']}, "
+        f"protected={receipt['protected_file_count']})"
+    )
+    if receipt["violations"]:
+        print(f"Tamper check FAILED across {len(receipt['violations'])} violation(s):")
+        for item in receipt["violations"]:
+            print(f"  - [{item['kind']}] {item['path']}: {item['detail']}")
+        print("Verification commands skipped due to tamper violation.")
+        return
+
+    if receipt["protected_file_count"] > 0 or receipt["protected_patterns"]:
+        print("  - [PASS] tamper check: 0 violation(s)")
+    for cmd in detailed_commands:
+        tag = "PASS" if cmd["result"] == "pass" else "FAIL"
+        print(f"  - [{tag}] {cmd['command']} (exit={cmd['exit_code']}, {cmd['duration_ms']}ms)")
+        if cmd["result"] != "pass" and cmd["output_tail"]:
+            for line in cmd["output_tail"].splitlines():
+                print(f"      {line}")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    root = Path(args.repo).resolve()
+    explicit_repo = args.repo
+    root = Path(explicit_repo or ".").resolve()
 
     try:
         if args.command == "init":
@@ -369,6 +507,99 @@ def main(argv: list[str] | None = None) -> int:
             if args.strict_warnings and report.warnings:
                 return 1
             return 0
+
+        if args.command == "guard":
+            if args.guard_action == "lock" and args.unlock:
+                raise GitvouchError("Cannot combine 'lock' with --unlock.")
+            if args.guard_action == "unlock" and args.lock:
+                raise GitvouchError("Cannot combine 'unlock' with --lock.")
+
+            if args.unlock or args.guard_action == "unlock":
+                removed = unlock_guard(root)
+                if args.as_json:
+                    print(json.dumps({"unlocked": removed}))
+                elif removed:
+                    print("Removed .gitvouch/guard.json.")
+                else:
+                    print("No .gitvouch/guard.json lockfile present.")
+                return 0
+
+            if args.lock or args.guard_action == "lock":
+                lock = lock_guard(
+                    root,
+                    patterns=args.patterns or [],
+                    commands=args.commands,
+                    allow_added=bool(args.allow_added),
+                    allow_empty=args.allow_empty,
+                    actor=args.actor,
+                )
+                if args.as_json:
+                    print(json.dumps(lock, ensure_ascii=False, indent=2))
+                else:
+                    print(
+                        f"Locked {len(lock['files'])} protected file(s) in .gitvouch/guard.json "
+                        f"(sha256: {lock['manifest_sha256'][:12]})."
+                    )
+                    print("Run 'gitvouch guard' to verify integrity and commands.")
+                return 0
+
+            receipt_target: Path | None = None
+            if args.receipt:
+                receipt_target = Path(args.receipt)
+                if not receipt_target.is_absolute():
+                    receipt_target = (root / receipt_target).resolve()
+            elif args.save_receipt:
+                receipt_target = root / DEFAULT_RECEIPT_PATH
+
+            receipt, code, detailed = run_guard(
+                root,
+                patterns=args.patterns,
+                commands=args.commands,
+                base_ref=args.base,
+                allow_added=args.allow_added,
+                allow_empty=args.allow_empty,
+                timeout=args.timeout,
+                receipt_path=receipt_target,
+            )
+            if args.as_json:
+                print(json.dumps(receipt, ensure_ascii=False, indent=2))
+            else:
+                _print_guard(receipt, detailed)
+            return code
+
+        if args.command == "hook":
+            if args.hook_cmd == "claude-stop":
+                stdin_text = "" if sys.stdin.isatty() else sys.stdin.read()
+                explicit_root = Path(explicit_repo).resolve() if explicit_repo else None
+                code, output = run_claude_stop_hook(
+                    explicit_root,
+                    stdin_text=stdin_text,
+                    patterns=args.patterns,
+                    commands=args.commands,
+                    base_ref=args.base,
+                    allow_added=args.allow_added,
+                    allow_empty=args.allow_empty,
+                    max_blocks=args.max_blocks,
+                    once=args.once,
+                    timeout=args.timeout,
+                )
+                if output:
+                    print(output)
+                return code
+
+            if args.hook_cmd == "install":
+                installed_path = install_hook(
+                    root,
+                    target=args.target,
+                    patterns=args.patterns,
+                    commands=args.commands,
+                    base_ref=args.base,
+                    allow_added=args.allow_added,
+                    max_blocks=args.max_blocks,
+                    force=args.force,
+                )
+                print(f"Installed {args.target} hook at {installed_path}.")
+                return 0
 
         parser.print_help()
         return 2

@@ -1,14 +1,34 @@
-name: "gitvouch check"
-description: "Fail-closed Git-native verification gate for coding agent acceptance criteria, evidence provenance, and repo memory."
+name: "gitvouch"
+description: "Fail-closed Git-native test tamper guard and verification contract check for coding agents."
 author: "Jake Zhang"
 
 inputs:
+  mode:
+    description: "Execution mode: 'check' (validate .gitvouch/ contract) or 'guard' (verify protected files against base ref and run verification commands)."
+    required: false
+    default: "check"
   repo:
     description: "Repository path to validate."
     required: false
     default: "."
   strict-warnings:
-    description: "Treat warnings (such as stale memory or unreferenced evidence) as errors."
+    description: "Treat warnings (such as stale memory or unreferenced evidence) as errors (mode=check)."
+    required: false
+    default: "false"
+  protect:
+    description: "Newline-separated glob patterns for protected files when mode=guard (e.g. tests/**)."
+    required: false
+    default: ""
+  cmd:
+    description: "Verification command to run when mode=guard (e.g. pytest -q)."
+    required: false
+    default: ""
+  base:
+    description: "Git baseline ref for mode=guard when .gitvouch/guard.json is absent."
+    required: false
+    default: "HEAD"
+  allow-added:
+    description: "Permit newly added files matching protected patterns when mode=guard."
     required: false
     default: "false"
   python-version:
@@ -25,11 +45,27 @@ runs:
     - name: Install gitvouch
       shell: bash
       run: python -m pip install --quiet "${{ github.action_path }}"
-    - name: Run gitvouch check
+    - name: Run gitvouch
       shell: bash
       run: |
-        args=(check --repo "${{ inputs.repo }}")
-        if [ "${{ inputs.strict-warnings }}" = "true" ]; then
-          args+=(--strict-warnings)
+        if [ "${{ inputs.mode }}" = "guard" ]; then
+          args=(guard --repo "${{ inputs.repo }}" --base "${{ inputs.base }}")
+          if [ -n "${{ inputs.protect }}" ]; then
+            while IFS= read -r pat; do
+              [ -n "$pat" ] && args+=(--protect "$pat")
+            done <<< "${{ inputs.protect }}"
+          fi
+          if [ -n "${{ inputs.cmd }}" ]; then
+            args+=(--cmd "${{ inputs.cmd }}")
+          fi
+          if [ "${{ inputs.allow-added }}" = "true" ]; then
+            args+=(--allow-added)
+          fi
+          gitvouch "${args[@]}"
+        else
+          args=(check --repo "${{ inputs.repo }}")
+          if [ "${{ inputs.strict-warnings }}" = "true" ]; then
+            args+=(--strict-warnings)
+          fi
+          gitvouch "${args[@]}"
         fi
-        gitvouch "${args[@]}"

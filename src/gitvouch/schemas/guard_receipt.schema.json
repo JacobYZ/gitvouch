@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "gitvouch Guard Verification Receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "checked_at",
+    "baseline_source",
+    "protected_patterns",
+    "protected_file_count",
+    "manifest_sha256",
+    "tamper_check",
+    "violations",
+    "commands",
+    "provenance",
+    "overall_result"
+  ],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "checked_at": { "type": "string", "format": "date-time" },
+    "baseline_source": { "type": "string", "minLength": 1 },
+    "protected_patterns": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "protected_file_count": { "type": "integer", "minimum": 0 },
+    "manifest_sha256": {
+      "type": ["string", "null"],
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "tamper_check": { "enum": ["pass", "fail"] },
+    "violations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "kind", "detail"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "kind": { "enum": ["modified", "deleted", "added"] },
+          "detail": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["command", "exit_code", "result", "duration_ms", "output_sha256"],
+        "properties": {
+          "command": { "type": "string", "minLength": 1 },
+          "exit_code": { "type": "integer" },
+          "result": { "enum": ["pass", "fail"] },
+          "duration_ms": { "type": "integer", "minimum": 0 },
+          "output_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "commit": { "type": "string", "minLength": 7 },
+        "working_tree_dirty": { "type": "boolean" }
+      }
+    },
+    "overall_result": { "enum": ["pass", "fail"] }
+  }
+}

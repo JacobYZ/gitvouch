@@ -1,31 +1,99 @@
 # gitvouch
 
-**Stop AI coding agents from marking tasks "done" without proof.**
+**Stop AI coding agents from weakening tests or marking tasks "done" without proof.**
 
-`gitvouch` is a **zero-daemon, Git-native** CLI and GitHub Action for locking acceptance criteria, enforcing evidence-gated task verification, and maintaining auditable repository memory across Claude Code, Codex CLI, Cursor, and human sessions.
+![gitvouch guard demo](https://raw.githubusercontent.com/JacobYZ/gitvouch/main/docs/demo.svg)
+
+`gitvouch` gives Claude Code, Codex CLI, Cursor, and human engineers two composable layers in one zero-daemon Python CLI:
+
+1. **Zero-config `guard` & hooks (10 seconds to adopt):** protect tests, schemas, or contracts against silent edits/deletes and force real verification commands before Claude stops or Git commits.
+2. **Git-native task & memory contract (optional, for multi-session work):** lock acceptance criteria snapshots, record SHA-256 command receipts, calculate `verification_debt`, and enforce offline contract replay in CI.
 
 - **No local daemon, no hidden Git sync branch, no database, no SaaS dashboard, no LLM-as-judge.**
 - **One runtime dependency (`jsonschema`).** Works cleanly inside every `git worktree` and CI runner.
+
+---
+
+## 10-Second Quickstart (Zero Config)
+
+Requires **Python 3.11+**. Nothing to initialize inside Git repositories.
+
+### 1. Run One-Command Guard Check
+
+Protect `tests/**` against unauthorized edits/deletes vs `HEAD` and run your test command:
+
+```bash
+uvx gitvouch guard --protect "tests/**" --cmd "pytest -q"
+```
+
+- If an agent quietly modifies or deletes any file matching `tests/**` (or creates an unexpected file without `--allow-added`), `gitvouch guard` **fails closed** and skips test execution.
+- If protected files are untouched, `gitvouch` runs `--cmd` and exits non-zero if verification fails.
+- Pass `--save-receipt` to write a Draft 2020-12 schema-validated receipt to `.gitvouch/guard_receipt.json`, or `--base origin/main` in CI PR checks.
+
+### 2. Enforce Automatically in Claude Code or Git `pre-commit`
+
+Install a Claude Code `Stop` hook in `.claude/settings.json`:
+
+```bash
+uvx gitvouch hook install --target claude \
+  --protect "tests/**" \
+  --cmd "pytest -q"
+```
+
+When Claude tries to finish a turn after modifying tests or leaving tests failing, `gitvouch hook claude-stop` returns `{"decision": "block", "reason": "..."}` (with a built-in `--max-blocks 3` loop cap stored outside the repo so working trees stay clean).
+
+Or install a Git `pre-commit` hook (worktree-aware via `git rev-parse --git-path`):
+
+```bash
+uvx gitvouch hook install --target pre-commit \
+  --protect "tests/**" \
+  --cmd "pytest -q"
+```
+
+### 3. Protect Uncommitted TDD Tests (`guard lock`)
+
+Writing tests before your first commit, or want an explicit human sign-off boundary? Snapshot exact SHA-256 digests first:
+
+```bash
+# 1. Human writes spec/tests and locks their SHA-256 hashes
+uvx gitvouch guard lock --protect "tests/**" --cmd "pytest -q"
+
+# 2. Agent implements code; guard checks against .gitvouch/guard.json
+uvx gitvouch guard
+
+# 3. Remove lockfile when tests are intentionally ready to edit
+uvx gitvouch guard unlock
+```
+
+---
+
+## Enforce in CI (GitHub Actions)
+
+Use `mode: guard` for zero-config test protection against a PR base ref, or keep the default `mode: check` for full `.gitvouch/` contract validation:
+
+```yaml
+- uses: actions/checkout@v4
+  with:
+    fetch-depth: 0
+- uses: JacobYZ/gitvouch@v0.2.0
+  with:
+    mode: guard
+    protect: "tests/**"
+    cmd: "pytest -q"
+    base: "origin/main"
+```
+
+---
+
+## Multi-Session Task Ledger & Repo Memory (`gitvouch init`)
+
+After months of running Codex CLI and Claude Code on real infrastructure-as-code repositories, a second failure mode shows up across multi-day projects: an agent finishes session 1 with "mostly done", edits `TASKS.md` prose to fit what it built, or leaves `current_state.md` stale for session 2.
+
+For multi-session repositories, `gitvouch init` adds an immutable event ledger and atomic repo memory under `.gitvouch/`:
+
 - **Tamper-evident acceptance criteria:** transitioning a task to `ready` freezes an `acceptance_criteria_snapshot` into an append-only event file. If an agent quietly weakens a requirement later, `gitvouch check` fails closed.
 - **Evidence-gated `verified`:** a task cannot enter `verified` unless every acceptance criterion has non-expired, applicable `pass` evidence with real provenance (`commit`, `command`, `exit_code`, `ci_job`, `artifact_sha256`).
 - **Real `verification_debt`:** separates *implemented* work from *verified* work by replaying immutable events instead of trusting self-reported checkboxes.
-
----
-
-## Why This Exists
-
-After months of running Codex CLI and Claude Code on real infrastructure-as-code repositories, two failure modes kept repeating:
-
-1. **The self-closing loop:** an agent implements a change, skips or partially runs checks, and marks the task `done`, gaslighting the next session into building on broken assumptions.
-2. **Silent criteria drift & stale memory:** an agent edits `TASKS.md` to fit what it actually built, or updates prose docs while machine-readable state silently goes stale.
-
-Markdown checklists don't enforce invariants. Heavy issue trackers with background sync daemons break across Git worktrees. `gitvouch` puts a thin, deterministic Draft 2020-12 JSON Schema + event-replay contract directly in `.gitvouch/`, verifiable offline in milliseconds.
-
----
-
-## 60-Second Walkthrough
-
-Requires **Python 3.11+**.
 
 ```bash
 # 1. Initialize .gitvouch/ and add the governance block to AGENTS.md
@@ -44,38 +112,27 @@ uvx gitvouch task ready T-001
 uvx gitvouch task start T-001
 uvx gitvouch task implement T-001
 
-# 4. Try to mark verified WITHOUT proof -> REFUSED!
-uvx gitvouch task verify T-001
-# error: Verification gate REFUSED T-001 -> verified. Missing valid passing evidence:
-#   - AC-1: Unit tests cover missing-receipt and exit-2 alerts (no evidence recorded)
-#   - AC-2: Ruff lint passes with zero warnings (no evidence recorded)
-
-# 5. Capture real execution proof (records exit code, git HEAD, dirty flag, output SHA-256)
+# 4. Capture real execution proof and verify
 uvx gitvouch evidence run T-001 --criterion AC-1 --cmd "python3 -m unittest discover -s tests"
 uvx gitvouch evidence run T-001 --criterion AC-2 --cmd "uvx ruff check ."
-
-# 6. Now verification passes, and CI can replay the entire history offline
 uvx gitvouch task verify T-001
 uvx gitvouch status
 uvx gitvouch check
 ```
 
-If anyone (human or agent) later edits `.gitvouch/control/tasks/T-001.json` to weaken `AC-1` or forge `state: "verified"` without valid events/evidence:
+If anyone later weakens `AC-1` or forges `state: "verified"` without valid events/evidence:
 
 ```text
 gitvouch check FAILED:
   - Task T-001 acceptance criteria were modified after entering ready (tamper detected vs snapshot in EVT-002).
 ```
 
----
-
-## Repository Layout
-
-Everything lives inside `.gitvouch/` as plain, human-reviewable JSON and Markdown:
+### Repository Layout (`.gitvouch/`)
 
 ```text
 .gitvouch/
 ├── config.json                                   # Project contract, enabled layers, freshness threshold
+├── guard.json                                    # Optional SHA-256 snapshot created by `gitvouch guard lock`
 ├── control/
 │   ├── project.json                              # Project metadata + milestone list
 │   ├── milestones/M-001.json                     # Milestone membership & completion gate
@@ -91,17 +148,12 @@ Everything lives inside `.gitvouch/` as plain, human-reviewable JSON and Markdow
 AGENTS.md                                         # Canonical agent entrypoint
 ```
 
-You can enable both layers (`--mode full`, default) or adopt either layer independently (`--mode control` or `--mode memory`).
-
----
-
-## Enforce in CI (GitHub Actions)
-
-Drop four lines into `.github/workflows/ci.yml` to block PRs with tampered criteria, unverified claims, broken event replays, or out-of-sync memory:
+You can enable both layers (`--mode full`, default) or adopt either layer independently (`--mode control` or `--mode memory`). `gitvouch guard` also coexists cleanly inside `.gitvouch/`.
 
 ```yaml
+# GitHub Actions (contract replay mode)
 - uses: actions/checkout@v4
-- uses: JacobYZ/gitvouch@v0.1.0
+- uses: JacobYZ/gitvouch@v0.2.0
   with:
     strict-warnings: "false"
 ```
@@ -110,7 +162,7 @@ Drop four lines into `.github/workflows/ci.yml` to block PRs with tampered crite
 
 ## Agent Skill Integration
 
-Copy [`skill/gitvouch/SKILL.md`](skill/gitvouch/SKILL.md) into your Claude Code, Codex CLI, Cursor, or Antigravity skills directory so agents automatically follow the startup, evidence-capture, and check loop.
+Copy [`skill/gitvouch/SKILL.md`](skill/gitvouch/SKILL.md) into your Claude Code, Codex CLI, Cursor, or Antigravity skills directory so agents automatically respect guarded tests, capture real evidence, and run checks before closing turns.
 
 ---
 
@@ -119,6 +171,7 @@ Copy [`skill/gitvouch/SKILL.md`](skill/gitvouch/SKILL.md) into your Claude Code,
 | Capability | `AGENTS.md` | `beads` (`bd`) | `spec-kit` | **`gitvouch`** |
 | --- | --- | --- | --- | --- |
 | Zero daemon / zero hidden sync branches | Yes | No (sync branch / DB) | Yes | **Yes** |
+| Zero-config test tamper guard + Claude/Git hooks | No | No | No | **Yes** |
 | Works out-of-the-box in Git worktrees | Yes | Needs workarounds | Yes | **Yes** |
 | Immutable acceptance-criteria snapshot at `ready` | No | No | No | **Yes** |
 | Evidence-gated `verified` with expiry & SHA-256 provenance | No | No | No | **Yes** |
@@ -128,9 +181,9 @@ Copy [`skill/gitvouch/SKILL.md`](skill/gitvouch/SKILL.md) into your Claude Code,
 ### When NOT to Use `gitvouch`
 
 Be honest about overhead:
-- **Throwaway prototypes or 1-file scripts**: a Markdown checklist or GitHub Issue is faster.
-- **Teams wanting a rich web UI / Kanban board**: `gitvouch` is deliberately a Git-native contract and CLI, not a Jira replacement.
-- **Projects that want an LLM to judge whether code looks "good"**: `gitvouch` only performs deterministic, offline structural and provenance verification.
+- **Throwaway prototypes or 1-file scripts**: you probably do not even need `guard` yet.
+- **Teams wanting a rich web UI / Kanban board**: `gitvouch` is deliberately a Git-native CLI and hook gate, not a Jira replacement.
+- **Projects that want an LLM to judge whether code looks "good"**: `gitvouch` only performs deterministic, offline structural, file-hash, and provenance verification.
 
 ---
 
@@ -138,6 +191,10 @@ Be honest about overhead:
 
 | Command | Purpose |
 | --- | --- |
+| `gitvouch guard --protect ... --cmd "..."` | Zero-config tamper guard against Git `HEAD`/`--base` or `.gitvouch/guard.json` plus command execution |
+| `gitvouch guard lock \| unlock` | Snapshot exact SHA-256 hashes of protected files into `.gitvouch/guard.json` (or remove it) |
+| `gitvouch hook install --target claude \| pre-commit` | Install Claude Code `Stop` hook (`.claude/settings.json`) or Git `pre-commit` hook |
+| `gitvouch hook claude-stop` | Claude Code `Stop` hook entrypoint (outputs `{"decision":"block"}` JSON on failure) |
 | `gitvouch init` | Initialize `.gitvouch/` (`--mode full\|control\|memory`) and update `AGENTS.md` |
 | `gitvouch milestone add` | Create a new milestone and register it in `project.json` |
 | `gitvouch task new` | Create a `proposed` task with acceptance criteria and initial `task_created` event |
@@ -156,6 +213,7 @@ Be honest about overhead:
 ```bash
 python3 -m pip install -e .
 python3 -m unittest discover -s tests -v
+uvx ruff format --check src tests
 uvx ruff check src tests
 ```
 

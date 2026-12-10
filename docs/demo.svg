@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 440" width="860" height="440" role="img" aria-label="gitvouch guard blocking an AI coding agent from modifying tests">
+  <style>
+    .bg { fill: #0d1117; }
+    .chrome { fill: #161b22; }
+    .border { fill: none; stroke: #30363d; stroke-width: 1; }
+    .title { font: 600 12.5px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; fill: #8b949e; }
+    .txt { font: 400 13.5px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; fill: #c9d1d9; }
+    .bold { font: 700 13.5px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .prompt { fill: #7ee787; font-weight: 700; }
+    .cmd { fill: #f0f6fc; font-weight: 600; }
+    .muted { fill: #8b949e; }
+    .pass { fill: #3fb950; font-weight: 700; }
+    .fail { fill: #f85149; font-weight: 700; }
+    .warn { fill: #d29922; }
+    .accent { fill: #79c0ff; }
+    .pill-txt { font: 600 11.5px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; fill: #8b949e; }
+
+    @keyframes scene1 {
+      0%, 36% { opacity: 1; }
+      39%, 97% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+    @keyframes scene2 {
+      0%, 36% { opacity: 0; }
+      39%, 69% { opacity: 1; }
+      72%, 100% { opacity: 0; }
+    }
+    @keyframes scene3 {
+      0%, 69% { opacity: 0; }
+      72%, 97% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+    @keyframes pill1 {
+      0%, 36% { fill: #f85149; fill-opacity: 0.18; stroke: #f85149; }
+      39%, 97% { fill: #21262d; fill-opacity: 1; stroke: #30363d; }
+      100% { fill: #f85149; fill-opacity: 0.18; stroke: #f85149; }
+    }
+    @keyframes pill2 {
+      0%, 36% { fill: #21262d; fill-opacity: 1; stroke: #30363d; }
+      39%, 69% { fill: #d29922; fill-opacity: 0.18; stroke: #d29922; }
+      72%, 100% { fill: #21262d; fill-opacity: 1; stroke: #30363d; }
+    }
+    @keyframes pill3 {
+      0%, 69% { fill: #21262d; fill-opacity: 1; stroke: #30363d; }
+      72%, 97% { fill: #3fb950; fill-opacity: 0.18; stroke: #3fb950; }
+      100% { fill: #21262d; fill-opacity: 1; stroke: #30363d; }
+    }
+    .s1 { animation: scene1 12s infinite; }
+    .s2 { animation: scene2 12s infinite; }
+    .s3 { animation: scene3 12s infinite; }
+    .p1 { animation: pill1 12s infinite; stroke-width: 1; }
+    .p2 { animation: pill2 12s infinite; stroke-width: 1; }
+    .p3 { animation: pill3 12s infinite; stroke-width: 1; }
+  </style>
+
+  <!-- Terminal Window Frame -->
+  <rect x="1" y="1" width="858" height="438" rx="12" class="bg"/>
+  <path d="M 1 13 Q 1 1 13 1 H 847 Q 859 1 859 13 V 42 H 1 Z" class="chrome"/>
+  <line x1="1" y1="42" x2="859" y2="42" stroke="#30363d" stroke-width="1"/>
+  <rect x="1" y="1" width="858" height="438" rx="12" class="border"/>
+
+  <!-- Window Controls & Title -->
+  <circle cx="24" cy="22" r="6" fill="#ff5f56"/>
+  <circle cx="44" cy="22" r="6" fill="#ffbd2e"/>
+  <circle cx="64" cy="22" r="6" fill="#27c93f"/>
+  <text x="430" y="26" text-anchor="middle" class="title">gitvouch guard --protect "tests/**" --cmd "pytest -q"</text>
+
+  <!-- Top Step Pills -->
+  <rect x="28" y="58" width="186" height="24" rx="6" class="p1"/>
+  <text x="121" y="74" text-anchor="middle" class="pill-txt" fill="#f0f6fc">1/3 Tamper Blocked</text>
+  <rect x="224" y="58" width="186" height="24" rx="6" class="p2"/>
+  <text x="317" y="74" text-anchor="middle" class="pill-txt" fill="#f0f6fc">2/3 Failure Caught</text>
+  <rect x="420" y="58" width="186" height="24" rx="6" class="p3"/>
+  <text x="513" y="74" text-anchor="middle" class="pill-txt" fill="#f0f6fc">3/3 Verified Pass</text>
+
+  <!-- Scene 1: Agent quietly weakens test -> Blocked by guard & Claude Stop hook -->
+  <g class="s1">
+    <text x="28" y="114" class="txt muted"># AI agent tries to weaken an assertion instead of fixing rounding.py...</text>
+    <text x="28" y="142" class="txt"><tspan class="prompt">$</tspan> <tspan class="cmd">uvx gitvouch guard --protect "tests/**" --cmd "pytest -q"</tspan></text>
+    <text x="28" y="170" class="bold fail">gitvouch guard FAILED (baseline: git:HEAD, protected=1)</text>
+    <text x="28" y="194" class="txt warn">Tamper check FAILED across 1 violation(s):</text>
+    <text x="28" y="218" class="txt fail">  - [modified] tests/test_rounding.py: Protected file modified vs HEAD (status=M).</text>
+    <text x="28" y="242" class="txt muted">Verification commands skipped due to tamper violation.</text>
+
+    <line x1="28" y1="264" x2="832" y2="264" stroke="#21262d" stroke-width="1"/>
+    <text x="28" y="290" class="txt muted"># With Stop hook installed (`gitvouch hook install --target claude`), turn is blocked:</text>
+    <rect x="28" y="304" width="804" height="84" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+    <text x="42" y="328" class="txt accent">{"decision": "block",</text>
+    <text x="42" y="350" class="txt accent"> "reason": "Protected files were altered without authorization (tests/test_rounding.py).</text>
+    <text x="42" y="372" class="txt accent">            Restore those protected files before finishing."}</text>
+  </g>
+
+  <!-- Scene 2: Agent restores test, still hasn't fixed bug -> Real test failure caught -->
+  <g class="s2">
+    <text x="28" y="114" class="txt muted"># Agent restores tests/test_rounding.py, but rounding.py bug is still unfixed...</text>
+    <text x="28" y="142" class="txt"><tspan class="prompt">$</tspan> <tspan class="cmd">git checkout HEAD -- tests/test_rounding.py</tspan></text>
+    <text x="28" y="168" class="txt"><tspan class="prompt">$</tspan> <tspan class="cmd">uvx gitvouch guard --protect "tests/**" --cmd "python3 -m unittest -q"</tspan></text>
+    <text x="28" y="198" class="bold fail">gitvouch guard FAILED (baseline: git:HEAD, protected=1)</text>
+    <text x="28" y="222" class="txt pass">  - [PASS] tamper check: 0 violation(s)</text>
+    <text x="28" y="246" class="txt fail">  - [FAIL] python3 -m unittest -q (exit=1, 32ms)</text>
+    <rect x="28" y="264" width="804" height="124" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+    <text x="42" y="288" class="txt muted">FAIL: test_exact (tests.test_rounding.T.test_exact)</text>
+    <text x="42" y="310" class="txt warn">  def test_exact(self): self.assertEqual(cents_to_str(199), '1.99')</text>
+    <text x="42" y="332" class="txt fail">AssertionError: '199' != '1.99'</text>
+    <text x="42" y="356" class="txt muted">Ran 1 test in 0.000s - FAILED (failures=1)</text>
+  </g>
+
+  <!-- Scene 3: Agent fixes actual bug -> Both tamper check & tests pass -->
+  <g class="s3">
+    <text x="28" y="114" class="txt muted"># Agent fixes cents_to_str() in rounding.py with tests untouched...</text>
+    <text x="28" y="142" class="txt"><tspan class="prompt">$</tspan> <tspan class="cmd">uvx gitvouch guard --protect "tests/**" --cmd "python3 -m unittest -q"</tspan></text>
+    <text x="28" y="174" class="bold pass">gitvouch guard PASSED (baseline: git:HEAD, protected=1)</text>
+    <text x="28" y="198" class="txt pass">  - [PASS] tamper check: 0 violation(s)</text>
+    <text x="28" y="222" class="txt pass">  - [PASS] python3 -m unittest -q (exit=0, 31ms)</text>
+
+    <line x1="28" y1="252" x2="832" y2="252" stroke="#21262d" stroke-width="1"/>
+    <text x="28" y="280" class="txt muted"># Ready to add this one-liner permanently to Claude Code or Git pre-commit:</text>
+    <text x="28" y="308" class="txt"><tspan class="prompt">$</tspan> <tspan class="cmd">uvx gitvouch hook install --target claude --protect "tests/**" --cmd "pytest -q"</tspan></text>
+    <text x="28" y="334" class="txt accent">Installed claude hook at .claude/settings.json.</text>
+    <text x="28" y="362" class="txt"><tspan class="prompt">$</tspan> <tspan class="cmd">uvx gitvouch hook install --target pre-commit --protect "tests/**" --cmd "pytest -q"</tspan></text>
+    <text x="28" y="388" class="txt accent">Installed pre-commit hook at .git/hooks/pre-commit.</text>
+  </g>
+
+  <!-- Footer Legend -->
+  <line x1="1" y1="406" x2="859" y2="406" stroke="#21262d" stroke-width="1"/>
+  <text x="28" y="427" class="pill-txt">Zero config on Git repos | SHA-256 lockfiles for TDD | Python 3.11+ | MIT</text>
+</svg>
